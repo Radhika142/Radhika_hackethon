@@ -1,0 +1,229 @@
+{
+  "_about": "Hand-written checks, one set per circular paragraph. Each check is a plain test on the text. By default a check reads every current document in policy-library/ (status CURRENT), so a newly added current document is checked. A check with a 'docs' list reads only those files. 'related' lists clauses that belong with the circular point but are not evidence for its status (they link the point in the left join only). 'owner_docs' names the documents whose header Owner is the answerable owner; the owner names are read from those headers, not written here. Superseded documents are never read.",
+  "not_mapped": {},
+  "rules": [
+    {
+      "id": "1.1",
+      "type": "definition",
+      "title": "What counts as a material outsourcing",
+      "applies_from": "2027-01-01",
+      "date_note": "Paragraph 6.1 applies sections 2 to 5 from 1 January 2027 and does not name section 1. This date is an assumption.",
+      "needs_legal_reading": false,
+      "owner_docs": ["01-outsourcing-policy-v4.1.md"],
+      "checks": [
+        {"name": "Cost threshold is 5% of operating expenditure", "kind": "value", "subject": ["operating expenditure"], "unit": "%", "expected": 5, "conflict_note": "Policy 01 section 2.1 states 10%. The circular states 5%."},
+        {"name": "Covers 'critical or important' functions", "kind": "contains", "terms": ["important"], "note": "Policy 01 section 2.1 says only 'critical function'."}
+      ],
+      "related": [],
+      "action": "Amend policy 01 section 2.1 to 'critical or important function' and to a cost test of more than 5% of operating expenditure. Then re-run the register to see which arrangements change status."
+    },
+    {
+      "id": "1.2",
+      "type": "definition",
+      "title": "What counts as a subcontractor",
+      "applies_from": "2027-01-01",
+      "date_note": "Same date question as 1.1.",
+      "needs_legal_reading": false,
+      "owner_docs": ["01-outsourcing-policy-v4.1.md"],
+      "checks": [
+        {"name": "Defines or names 'subcontractor'", "kind": "contains", "terms": ["subcontractor"], "note": "The library uses 'subcontracting' but never defines a subcontractor."},
+        {"name": "Has a rule on subcontracting", "kind": "contains", "terms": ["subcontract"]}
+      ],
+      "related": [],
+      "action": "Add the circular's definition of subcontractor (any party the provider uses to deliver part of a material outsourcing) to policy 01 section 2."
+    },
+    {
+      "id": "2.1",
+      "type": "requirement",
+      "title": "Board approves the outsourcing policy and reviews it annually",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["01-outsourcing-policy-v4.1.md"],
+      "owner_note": "The Board approves this policy",
+      "checks": [
+        {"name": "Board approves the policy", "kind": "contains", "terms": ["board", "approves"]},
+        {"name": "Board review is annual", "kind": "frequency", "subject": ["board"], "expected": "annual"}
+      ],
+      "related": [],
+      "action": "No policy change indicated by the text. Keep the annual review on the board calendar."
+    },
+    {
+      "id": "2.2",
+      "type": "requirement",
+      "title": "Register updated quarterly and given to the Authority within 5 working days",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["01-outsourcing-policy-v4.1.md"],
+      "owner_note": "The Head of Procurement keeps a register of every outsourcing arrangement.",
+      "checks": [
+        {"name": "Register updated quarterly", "kind": "frequency", "subject": ["register"], "expected": "quarterly", "conflict_note": "Policy 01 section 3.2 requires an update every six months."},
+        {"name": "Register produced to the Authority within 5 working days", "kind": "contains", "terms": ["register", "working days"]}
+      ],
+      "related": [],
+      "action": "Change policy 01 section 3.2 from six months to quarterly, and add a step that produces the register to the Authority within 5 working days of a request."
+    },
+    {
+      "id": "3.1",
+      "type": "requirement",
+      "title": "Documented due diligence before start, covering finances, security and subcontractors",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["02-vendor-due-diligence-procedure.md"],
+      "checks": [
+        {"name": "Covers financial soundness", "kind": "contains", "docs": ["02-vendor-due-diligence-procedure.md"], "terms": ["financial", "soundness"]},
+        {"name": "Covers security controls", "kind": "contains", "docs": ["02-vendor-due-diligence-procedure.md"], "terms": ["security", "controls"]},
+        {"name": "Covers subcontractors", "kind": "contains", "docs": ["02-vendor-due-diligence-procedure.md"], "terms": ["subcontract"], "note": "The checklist in procedure 02 section 2 has no subcontractor step."},
+        {"name": "Completed before the outsourcing starts", "kind": "contains", "docs": ["02-vendor-due-diligence-procedure.md"], "terms": ["before", "material outsourcing"], "note": "Procedure 02 section 1 says 'before ... is signed'. The circular says 'before ... starts'."}
+      ],
+      "related": [
+        {"doc": "01-outsourcing-policy-v4.1.md", "ref": "4.1", "why": "Mentions subcontracting, but only as a notice duty, not as a due diligence step."},
+        {"doc": "01-outsourcing-policy-v4.1.md", "ref": "section 5 (unnumbered)", "why": "Says that due diligence is described in the Vendor Due Diligence Procedure."},
+        {"doc": "02-vendor-due-diligence-procedure.md", "ref": "section 4 (unnumbered)", "why": "Says the completed checklist is kept in the vendor file, which supports the documented requirement."}
+      ],
+      "action": "Add a subcontractor review step to procedure 02 section 2. Change 'signed' to 'starts' so the procedure matches the circular."
+    },
+    {
+      "id": "3.2",
+      "type": "requirement",
+      "title": "Audit right for the bank and the Authority, including on-site access to subcontractors",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["02-vendor-due-diligence-procedure.md"],
+      "checks": [
+        {"name": "Bank has an audit right", "kind": "contains", "docs": ["02-vendor-due-diligence-procedure.md"], "terms": ["audit", "bank"]},
+        {"name": "Authority has an audit right", "kind": "contains", "docs": ["02-vendor-due-diligence-procedure.md"], "terms": ["authority"], "note": "Procedure 02 section 3.1 gives the bank the right only."},
+        {"name": "On-site access extends to subcontractors", "kind": "contains", "docs": ["02-vendor-due-diligence-procedure.md"], "terms": ["subcontract", "premises"], "note": "Procedure 02 section 3.1 covers the provider's premises only, with ten working days' notice."}
+      ],
+      "related": [],
+      "action": "Amend the contract template in procedure 02 section 3.1 so the Authority also has an audit right and on-site access covers subcontractors."
+    },
+    {
+      "id": "3.3",
+      "type": "requirement",
+      "title": "Prior written consent before the provider subcontracts",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["01-outsourcing-policy-v4.1.md", "02-vendor-due-diligence-procedure.md"],
+      "checks": [
+        {"name": "Requires prior written consent", "kind": "contains", "terms": ["consent"], "conflict_terms": ["inform the bank"], "conflict_note": "Policy 01 section 4.1 only requires the provider to 'inform the bank'. Notice is weaker than consent."}
+      ],
+      "related": [
+        {"doc": "02-vendor-due-diligence-procedure.md", "ref": "3.2", "why": "The contract template clauses, where a consent clause would sit. The template has none."}
+      ],
+      "action": "Replace 'inform the bank' in policy 01 section 4.1 with prior written consent, and add a consent clause to the contract template in procedure 02 section 3.2."
+    },
+    {
+      "id": "4.1",
+      "type": "requirement",
+      "title": "Documented exit plan for each material outsourcing, tested every two years",
+      "applies_from": "2027-07-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["01-outsourcing-policy-v4.1.md"],
+      "checks": [
+        {"name": "Exit plan is required", "kind": "contains", "terms": ["exit plan"], "note": "No current document requires an exit plan."},
+        {"name": "Exit plan tested every two years", "kind": "frequency", "subject": ["exit plan"], "expected": "biennial"}
+      ],
+      "related": [
+        {"doc": "03-business-continuity-and-incident-standard.md", "ref": "3.1", "why": "Annual testing of continuity plans. It is not an exit plan for a material outsourcing."}
+      ],
+      "action": "Add an exit plan requirement to policy 01 for every material outsourcing, tested at least every two years. The circular says material, not critical."
+    },
+    {
+      "id": "4.2",
+      "type": "requirement",
+      "title": "Notify the Authority of a major provider incident within 4 hours",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": true,
+      "legal_reason": "'Major incident' is not defined in the circular. The policy's Class 1 is the nearest match, and a lawyer must confirm that mapping.",
+      "owner_docs": ["03-business-continuity-and-incident-standard.md"],
+      "checks": [
+        {"name": "Notice to the regulator within 4 hours", "kind": "value", "subject": ["third-party provider"], "unit": "hours", "expected": 4, "conflict_note": "Standard 03 section 2.2 allows 24 hours from classification. Section 2.1 allows up to one hour to classify, so up to 25 hours from detection."}
+      ],
+      "related": [
+        {"doc": "03-business-continuity-and-incident-standard.md", "ref": "1.1", "why": "Defines a Class 1 incident. The nearest match to 'major incident', which the circular leaves undefined."},
+        {"doc": "03-business-continuity-and-incident-standard.md", "ref": "2.1", "why": "Classification within one hour, which adds to the notice time."},
+        {"doc": "03-business-continuity-and-incident-standard.md", "ref": "2.3", "why": "A written report follows within ten working days. The circular's 4 hours is for notice, not for a report."},
+        {"doc": "01-outsourcing-policy-v4.1.md", "ref": "section 5 (unnumbered)", "why": "Says that incident handling is described in the Business Continuity and Incident Standard."}
+      ],
+      "action": "Change standard 03 section 2.2 from 24 hours to 4 hours from awareness, and start the clock at awareness, not at classification."
+    },
+    {
+      "id": "4.3",
+      "type": "requirement",
+      "title": "Cloud risk assessment and approved data location before go-live",
+      "applies_from": "2027-07-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["05-data-protection-standard.md"],
+      "owner_gap": "No document names an owner for the cloud risk assessment.",
+      "checks": [
+        {"name": "Documented cloud risk assessment", "kind": "contains", "terms": ["cloud risk assessment"]},
+        {"name": "Data location approved", "kind": "contains", "terms": ["location", "approv"], "note": "Standard 05 section 3.1 requires approval only for customer data stored outside the country."},
+        {"name": "Approval happens before go-live", "kind": "contains", "terms": ["before", "go-live"]}
+      ],
+      "related": [],
+      "action": "Add a cloud risk assessment to the outsourcing process in policy 01, and make the location approval and the assessment preconditions for go-live."
+    },
+    {
+      "id": "4.4",
+      "type": "requirement",
+      "title": "Breaches by a provider are addressed 'promptly'",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": true,
+      "legal_reason": "'Should' is a soft obligation word and 'promptly' has no time limit. A lawyer must decide what it requires.",
+      "owner_docs": ["01-outsourcing-policy-v4.1.md"],
+      "owner_gap": "No document names an owner for handling provider breaches.",
+      "checks": [
+        {"name": "Says breaches are addressed promptly", "kind": "contains", "terms": ["promptly"]},
+        {"name": "Provider breach remediation duty", "kind": "contains", "terms": ["breach", "remed"], "note": "Procedure 02 section 3.2 mentions 'material breach' only as a termination clause, which is not a duty to fix a breach."}
+      ],
+      "related": [
+        {"doc": "02-vendor-due-diligence-procedure.md", "ref": "3.2", "why": "Termination for material breach. It is not a duty to remedy provider breaches."}
+      ],
+      "action": "Ask Legal what 'promptly' means and whether a time limit should be set. Then add a remediation duty for provider breaches to policy 01."
+    },
+    {
+      "id": "5.1",
+      "type": "requirement",
+      "title": "Customer data shared with a provider is encrypted in transit and at rest",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["04-information-security-policy.md"],
+      "checks": [
+        {"name": "Encryption in transit and at rest", "kind": "contains", "terms": ["in transit", "at rest"]},
+        {"name": "Applies to data shared with third parties", "kind": "contains", "terms": ["shared with third parties"]}
+      ],
+      "related": [],
+      "action": "No policy change indicated by the text."
+    },
+    {
+      "id": "6.1",
+      "type": "date",
+      "title": "Application dates: sections 2 to 5 from 1 January 2027, paragraphs 4.1 and 4.3 from 1 July 2027",
+      "applies_from": "2027-01-01",
+      "needs_legal_reading": false,
+      "owner_docs": ["01-outsourcing-policy-v4.1.md"],
+      "checks": [
+        {"name": "A policy states the 1 January 2027 application date", "kind": "contains", "terms": ["1 January 2027"], "note": "No current document gives the circular's application dates."},
+        {"name": "A policy states the 1 July 2027 date for 4.1 and 4.3", "kind": "contains", "terms": ["1 July 2027"]}
+      ],
+      "related": [],
+      "action": "Put the circular's application dates into policy 01: sections 2 to 5 from 1 January 2027, and the exit plan and cloud requirements from 1 July 2027."
+    },
+    {
+      "id": "6.2",
+      "type": "deliverable",
+      "title": "Gap assessment and action plan sent to the Authority by 31 March 2027",
+      "applies_from": "2027-03-31",
+      "needs_legal_reading": false,
+      "owner_docs": [],
+      "owner_gap": "No document names an owner for the Authority submission. The brief says the Chief Compliance Officer asked for the first view.",
+      "checks": [
+        {"name": "A policy describes the gap assessment", "kind": "contains", "terms": ["gap assessment"]},
+        {"name": "A policy describes the action plan for the Authority", "kind": "contains", "terms": ["action plan"]},
+        {"name": "A policy names the Authority as the recipient", "kind": "contains", "terms": ["authority"]}
+      ],
+      "related": [],
+      "action": "Name an owner and a plan to produce the gap assessment and action plan, and send them to the Authority by 31 March 2027. No current policy describes this process."
+    }
+  ]
+}

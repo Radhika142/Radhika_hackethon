@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circular 2026/14 gap map</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --surface: #ffffff; --surface-2: #f8fafc; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --accent: #4f46e5; --accent-2: #7c3aed;
+    --covered: #059669; --partly: #d97706; --notcov: #dc2626; --conflict: #9333ea; --legal: #2563eb; --out: #64748b;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 10px 30px rgba(15, 23, 42, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1020; --surface: #121a2e; --surface-2: #0f1729; --ink: #e6ebf5; --muted: #94a3b8; --line: #23304d;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink); background: var(--bg); overflow-x: hidden;
+    font: 14px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-image: radial-gradient(1200px 500px at 90% -10%, rgba(124, 58, 237, .10), transparent 60%),
+                      radial-gradient(900px 500px at -10% 0%, rgba(79, 70, 229, .10), transparent 60%);
+    background-attachment: fixed;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; border-radius: 8px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+
+  /* top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-in { max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px; flex: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 6px 16px rgba(79, 70, 229, .35);
+  }
+  .brand b { display: block; font-size: 15px; letter-spacing: -.01em; }
+  .brand span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spacer { flex: 1; }
+  .search { display: flex; gap: 6px; align-items: center; }
+  .search input {
+    width: min(320px, 42vw); padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .btn {
+    padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+    cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--shadow); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 22px 20px 60px; }
+
+  /* hero */
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px 28px;
+    box-shadow: var(--shadow); animation: rise .5s ease both;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.02em; line-height: 1.2; }
+  .hero p { margin: 0; color: var(--muted); max-width: 62ch; }
+  .refreshed { margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--covered); box-shadow: 0 0 0 4px color-mix(in srgb, var(--covered) 20%, transparent); animation: pulse 2s infinite; }
+  .ring { position: relative; width: 150px; height: 150px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--line); stroke-width: 12; }
+  .ring-fg { fill: none; stroke: url(#grad); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+  .ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-label b { font-size: 28px; letter-spacing: -.02em; }
+  .ring-label span { font-size: 12px; color: var(--muted); }
+
+  /* status tiles (also the filter) */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0 12px; }
+  .tile {
+    text-align: left; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line);
+    background: var(--surface); cursor: pointer; position: relative; overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    animation: rise .5s ease both;
+  }
+  .tile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c, var(--accent)); }
+  .tile:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .tile[aria-pressed="true"] { border-color: var(--c, var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--accent)) 22%, transparent); }
+  .tile b { display: block; font-size: 26px; letter-spacing: -.02em; color: var(--c, var(--ink)); }
+  .tile span { font-size: 12.5px; color: var(--muted); }
+  .legend { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; }
+  .legend mark { background: none; color: var(--ink); font-weight: 600; }
+
+  /* badges */
+  .s-covered { --c: var(--covered); } .s-partly-covered { --c: var(--partly); } .s-not-covered { --c: var(--notcov); }
+  .s-conflicting { --c: var(--conflict); } .s-needs-a-legal-reading { --c: var(--legal); } .s-not-scored { --c: var(--out); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); white-space: nowrap;
+  }
+  .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+
+  /* committee summary */
+  details.committee, details.dropdown {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    margin: 16px 0; overflow: hidden;
+  }
+  details.committee > summary, details.dropdown > summary {
+    cursor: pointer; padding: 16px 20px; font-weight: 650; list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after { content: "+"; font-size: 20px; color: var(--muted); transition: transform .2s ease; }
+  details[open] > summary::after { transform: rotate(45deg); }
+  .committee-body { padding: 0 20px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .panel.wide { grid-column: 1 / -1; }
+  .panel h4 { margin: 0 0 8px; font-size: 14px; }
+  .chip { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 10px; margin: 4px 0; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+  .chip b { white-space: nowrap; }
+  .chip.s-covered { border-color: color-mix(in srgb, var(--covered) 35%, var(--line)); }
+  .act { margin: 8px 0 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; list-style: decimal; }
+  .act li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .act li::marker { font-weight: 700; color: var(--accent); }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.mini th, table.mini td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  table.mini th { color: var(--muted); font-weight: 600; font-size: 12px; }
+
+  /* category sections and point cards */
+  .cat { margin-top: 34px; }
+  .cat-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .cat-num {
+    width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  }
+  .cat-head h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+  .cat-count { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+  .point {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 14px;
+    box-shadow: inset 4px 0 0 var(--c, var(--accent)), var(--shadow);
+    display: flex; flex-direction: column; gap: 12px; animation: rise .45s ease both;
+    transition: transform .18s ease;
+  }
+  .point:hover { transform: translateY(-2px); }
+  .point-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ref { font-weight: 700; font-size: 13px; padding: 3px 9px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
+  .date { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .point h3 { margin: 0; font-size: 16px; line-height: 1.35; letter-spacing: -.01em; }
+  blockquote.circ {
+    margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; color: var(--muted);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent);
+    border-left: 3px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  }
+  .clauses { display: flex; flex-direction: column; gap: 8px; }
+  .clause {
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2);
+    border-left: 3px solid var(--vc, var(--line));
+  }
+  .clause.v-conflicts { --vc: var(--conflict); }
+  .clause.v-supports { --vc: var(--covered); }
+  .clause.v-linked { --vc: var(--muted); }
+  .clause-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .verdict { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--vc); }
+  .quote { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
+  .line { font-size: 12.5px; margin-top: 5px; }
+  .ok-line { color: var(--covered); } .bad-line { color: var(--conflict); }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 2px; }
+  ul.gaps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  ul.gaps li { font-size: 13px; padding-left: 16px; position: relative; }
+  ul.gaps li::before { content: ""; position: absolute; left: 0; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  li.gap-conflict { color: var(--conflict); } li.gap-conflict::before { background: var(--conflict); }
+  li.gap-missing { color: var(--notcov); } li.gap-missing::before { background: var(--notcov); }
+  li.gap-legal { color: var(--legal); font-weight: 600; } li.gap-legal::before { background: var(--legal); }
+  .ok { color: var(--covered); font-size: 13px; }
+  .action {
+    border-radius: 12px; padding: 10px 12px; font-size: 13.5px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent-2) 8%, transparent));
+  }
+  .action .lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+  .owner { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--muted); margin-top: auto; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
+  }
+  .owner b { color: var(--ink); font-weight: 600; }
+  details.more summary { cursor: pointer; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  details.more > *:not(summary) { font-size: 12.5px; margin-top: 6px; }
+  .check { margin: 3px 0; }
+  .r-satisfied { color: var(--covered); font-weight: 600; } .r-violated { color: var(--conflict); font-weight: 600; } .r-missing { color: var(--notcov); font-weight: 600; }
+
+  /* not defined */
+  .section-title { display: flex; align-items: baseline; gap: 12px; margin: 40px 0 8px; }
+  .section-title h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+  .section-title p { margin: 0; font-size: 13px; color: var(--muted); }
+  .clause-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; animation: rise .45s ease both; }
+  .clause-card .where { font-weight: 650; }
+  .clause-card .quote { font-size: 14px; }
+  .clause-card .note { font-size: 12.5px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; }
+  .notdef-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+
+  /* documents dropdown */
+  details.dropdown > div { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+  details.doc-item { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px 12px; }
+  details.doc-item > summary { cursor: pointer; padding: 12px 0; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  details.doc-item > summary::after { margin-left: auto; }
+  .doc-group { margin-top: 10px; }
+  .doc-group h5 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .doc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; padding: 4px 0; }
+
+  /* search drawer */
+  .drawer-scrim { position: fixed; inset: 0; background: rgba(15, 23, 42, .32); opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 40; }
+  .drawer-scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--surface);
+    border-left: 1px solid var(--line); box-shadow: -20px 0 50px rgba(15, 23, 42, .18);
+    transform: translateX(105%); transition: transform .35s cubic-bezier(.2, .8, .2, 1); z-index: 41; display: flex; flex-direction: column;
+  }
+  .drawer { visibility: hidden; transition: transform .35s cubic-bezier(.2, .8, .2, 1), visibility .35s; }
+  .drawer.open { transform: translateX(0); visibility: visible; }
+  .drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  .drawer-head h2 { margin: 0; font-size: 17px; flex: 1; }
+  .drawer-body { padding: 16px 20px 40px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .hit-mark { background: color-mix(in srgb, #facc15 45%, transparent); border-radius: 3px; padding: 0 1px; }
+  .para { padding: 6px 10px; border-radius: 10px; font-size: 13px; }
+  .para.hit { background: color-mix(in srgb, #facc15 22%, transparent); }
+  .para.notdef { border-left: 3px solid var(--partly); }
+
+  .skeleton { height: 120px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border: 1px solid var(--line); margin: 16px 0; }
+  .alert { padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--notcov) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--notcov) 35%, var(--line)); font-size: 13px; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--covered) 40%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+  @media (max-width: 820px) {
+    main { padding: 16px 14px 48px; }
+    .hero { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+    .hero > * { min-width: 0; }
+    .ring { width: 120px; height: 120px; justify-self: start; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid, .notdef-grid, .committee-body { grid-template-columns: minmax(0, 1fr); }
+    .topbar-in { flex-wrap: wrap; padding: 10px 14px; }
+    .topbar-in > * { min-width: 0; }
+    .spacer { display: none; }
+    .search { flex: 1 1 100%; min-width: 0; }
+    .search input { flex: 1; min-width: 0; width: auto; }
+    .point { min-width: 0; }
+    .date { margin-left: 0; width: 100%; }
+    .drawer { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+  @media print {
+    .topbar, .tiles, .drawer, .drawer-scrim, .search, .refresh-btn { display: none !important; }
+    body { background: #fff; color: #000; }
+    .point, .clause-card, details.dropdown, details.committee { box-shadow: none; }
+    details.dropdown[open] > div, details.committee[open] > div { display: block; }
+    details.more[open] > * { display: block; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <b>Gap map</b>
+        <span id="subtitle">Circular 2026/14 against the current policy library</span>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <form class="search" id="searchForm" role="search">
+      <input type="search" id="q" placeholder="Search the circular and policies" aria-label="Search the circular and policies">
+      <button class="btn" type="submit">Search</button>
+    </form>
+    <button class="btn primary refresh-btn" type="button" id="refreshNow">Refresh</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="hero" aria-labelledby="heroTitle">
+    <div>
+      <h1 id="heroTitle">Where the bank stands against Circular 2026/14</h1>
+      <p id="heroText">Loading the circular and the current policies...</p>
+      <div class="refreshed">
+        <span class="dot-live" aria-hidden="true"></span>
+        <span id="refreshed">Connecting</span>
+      </div>
+    </div>
+    <div id="ring"></div>
+  </section>
+
+  <div class="tiles" id="tiles" role="group" aria-label="Filter points by status"></div>
+  <p class="legend">Quoted text is what the documents say. <mark>Status, gap and action are the tool's judgement.</mark> Click a tile to filter the points.</p>
+
+  <details class="committee" id="committee">
+    <summary>Committee summary: solid points, open points, act first, cost</summary>
+    <div class="committee-body" id="committeeBody"></div>
+  </details>
+
+  <div id="categories"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div>
+
+  <div class="section-title"><h2>Not defined in circular</h2><p id="notdefCount"></p></div>
+  <p class="muted small" style="margin:0 0 12px">These are current policy clauses that no circular point uses. Each one needs a decision: is it out of scope of the circular, or should the circular cover it? The tool does not judge them.</p>
+  <div class="notdef-grid" id="notdefined"></div>
+
+  <div class="section-title"><h2>Documents</h2><p id="docCount"></p></div>
+  <details class="dropdown" id="docsBox">
+    <summary>Open the policy documents</summary>
+    <div id="docs"></div>
+  </details>
+</main>
+
+<div class="drawer-scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Search results" aria-hidden="true">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">Search</h2>
+    <button class="btn" type="button" id="drawerClose">Close</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<script>
+const STATUSES = ["conflicting", "not covered", "needs a legal reading", "partly covered", "covered"];
+const REFRESH_MS = 5 * 60 * 1000;
+const GAP_LABEL = { conflict: "Conflict", missing: "Missing" };
+const VERDICT = {
+  "conflicts": { cls: "v-conflicts", label: "Conflicts with this point" },
+  "supports": { cls: "v-supports", label: "Supports this point" },
+  "linked only": { cls: "v-linked", label: "Linked only" },
+};
+
+let data = null;
+let selected = "all";     // "all" or one status
+let lastQuery = "";
+let searchTerms = [];
+
+function el(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") node.className = v;
+    else if (k === "style") node.setAttribute("style", v);
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const kid of kids) {
+    if (kid == null) continue;
+    node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return node;
+}
+const statusClass = s => "s-" + s.replace(/\s+/g, "-");
+
+// Remove markup and symbols the reader does not need.
+function clean(s) {
+  return String(s == null ? "" : s).replace(/[*#`|_·§]/g, "").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
+}
+function docShort(file) { return file.startsWith("99") ? "Superseded 99" : "Policy " + file.slice(0, 2); }
+function where(doc, ref) {
+  const r = /^\d/.test(ref) ? "section " + ref : ref;
+  return docShort(doc) + ", " + r;
+}
+function initials(name) {
+  return clean(name).split(" ").filter(w => /^[A-Za-z]/.test(w) && !["of", "and"].includes(w.toLowerCase()))
+    .slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
+}
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+// Plain text with the search words highlighted.
+function textNodes(text, terms) {
+  const plain = clean(text);
+  if (!terms || !terms.length) return [document.createTextNode(plain)];
+  const re = new RegExp("(" + terms.map(escapeRe).join("|") + ")", "gi");
+  return plain.split(re).filter(Boolean).map(part =>
+    terms.includes(part.toLowerCase()) ? el("mark", { class: "hit-mark" }, part) : document.createTextNode(part));
+}
+function badge(status) { return el("span", { class: "badge " + statusClass(status) }, status); }
+
+function pairNode(p) {
+  const v = VERDICT[p.verdict] || VERDICT["linked only"];
+  const src = p.source === "evidence" ? "Evidence" : p.source === "related" ? "Related" : "AI suggested";
+  const kids = [
+    el("div", { class: "clause-head" }, el("b", {}, where(p.doc, p.ref)),
+      el("span", { class: "tag" }, src), el("span", { class: "verdict" }, v.label)),
+    el("p", { class: "quote" }, ...textNodes(p.quote, [])),
+  ];
+  p.found.forEach(f => kids.push(el("div", { class: "line ok-line" }, "Found: " + clean(f))));
+  p.conflicts.forEach(c => kids.push(el("div", { class: "line bad-line" }, "Conflict: " + clean(c))));
+  if (p.why) kids.push(el("div", { class: "line muted" }, "Why linked: " + clean(p.why)));
+  return el("div", { class: "clause " + v.cls }, ...kids);
+}
+
+function moreDetails(r) {
+  const body = [];
+  if (r.checks.length) {
+    body.push(el("div", { class: "muted" }, "Checks against the circular"));
+    r.checks.forEach(c => body.push(el("div", { class: "check" },
+      el("span", { class: "r-" + c.result }, ({ satisfied: "Found", violated: "Conflicts", missing: "Not found" })[c.result] + ": "),
+      clean(c.name), c.note ? el("div", { class: "muted" }, clean(c.note)) : null)));
+  }
+  if (r.owner_note) body.push(el("div", { class: "muted" }, "Named in the policy: " + clean(r.owner_note)));
+  if (r.owner_gap) body.push(el("div", { class: "muted" }, "Owner: " + clean(r.owner_gap)));
+  if (!body.length) return null;
+  return el("details", { class: "more" }, el("summary", {}, "Checks and reasoning"), ...body);
+}
+
+function pointCard(r, i) {
+  const owners = r.owners.filter(o => o.owner);
+  const ownerName = owners.map(o => clean(o.owner)).join(" / ") || "Not named in the documents";
+  const gap = r.gap.length
+    ? el("ul", { class: "gaps" }, ...r.gap.map(g => el("li", { class: "gap-" + g.kind },
+        g.kind === "legal" ? "Needs a lawyer" : GAP_LABEL[g.kind] + ": " + clean(g.text))))
+    : el("div", { class: "ok" }, r.status === "not scored" ? "Not scored." : "No gap on the text. This is not a finding that the bank complies.");
+  return el("article", { class: "point " + statusClass(r.status), style: "animation-delay:" + Math.min(i, 10) * 45 + "ms",
+                         "data-status": r.status, "aria-label": r.id + " " + clean(r.title) },
+    el("div", { class: "point-top" }, el("span", { class: "ref" }, r.id), badge(r.status),
+      el("span", { class: "date" }, "applies from " + r.applies_from)),
+    el("h3", {}, clean(r.title)),
+    el("blockquote", { class: "circ" }, ...textNodes(r.circular_text, [])),
+    el("div", { class: "clauses" }, ...(r.pairs.length ? r.pairs.map(pairNode)
+      : [el("div", { class: "empty" }, "No policy clause is linked to this point.")])),
+    gap,
+    el("div", { class: "action" }, el("span", { class: "lbl" }, "Suggested action"), clean(r.action)),
+    moreDetails(r),
+    el("div", { class: "owner" }, el("span", { class: "avatar", "aria-hidden": "true" }, initials(ownerName)),
+      el("div", {}, el("b", {}, ownerName), owners.length ? el("div", {}, owners.map(o => docShort(o.file) + (o.version ? " v" + o.version : "")).join(" · ")) : null)));
+}
+
+function selectStatus(status) {
+  selected = selected === status ? "all" : status;
+  renderTiles();
+  renderCategories();
+}
+
+function renderTiles() {
+  const counts = data.summary.counts;
+  const tile = (key, label, count) => el("button", {
+    type: "button", class: "tile " + (key === "all" ? "" : statusClass(key)),
+    "aria-pressed": String(selected === key), onclick: () => selectStatus(key) },
+    el("b", {}, count), el("span", {}, label));
+  document.getElementById("tiles").replaceChildren(
+    tile("all", "all points", data.rows.length),
+    ...STATUSES.map(s => tile(s, s, counts[s] || 0)),
+    tile("not scored", "not scored", data.summary.not_scored));
+  const tiles = document.querySelectorAll(".tile");
+  tiles.forEach((t, i) => t.style.animationDelay = (i * 60) + "ms");
+}
+
+function renderHero() {
+  const scored = data.summary.scored;
+  const covered = data.summary.counts["covered"] || 0;
+  const pct = scored ? Math.round(covered / scored * 100) : 0;
+  document.getElementById("heroText").textContent =
+    `${data.circular.paragraph_count} circular points, ${scored} scored: ${covered} covered by the current policy text, ` +
+    `${data.summary.counts["conflicting"] || 0} in conflict. ${data.summary.not_defined} policy clauses are not used by any point.`;
+  const c = 2 * Math.PI * 44, off = c * (1 - pct / 100);
+  const ring = el("div", { class: "ring", role: "img", "aria-label": pct + " percent covered" });
+  ring.innerHTML = `<svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="44" class="ring-bg"/>` +
+    `<circle cx="55" cy="55" r="44" class="ring-fg" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>` +
+    `<div class="ring-label"><b>${pct}%</b><span>covered</span></div>`;
+  document.getElementById("ring").replaceChildren(ring);
+}
+
+function renderCategories() {
+  const wrap = document.getElementById("categories");
+  const sections = [];
+  let index = 0;
+  for (const cat of data.categories) {
+    const rows = data.rows.filter(r => r.section === cat.number)
+                          .filter(r => selected === "all" || r.status === selected);
+    if (!rows.length) continue;
+    sections.push(el("section", { class: "cat", "aria-labelledby": "cat" + cat.number },
+      el("div", { class: "cat-head" }, el("span", { class: "cat-num" }, cat.number),
+        el("h2", { id: "cat" + cat.number }, clean(cat.title)),
+        el("span", { class: "cat-count" }, rows.length + (rows.length === 1 ? " point" : " points"))),
+      el("div", { class: "grid" }, ...rows.map(r => pointCard(r, index++)))));
+  }
+  wrap.replaceChildren(...(sections.length ? sections
+    : [el("div", { class: "muted" }, "No circular point has this status.")]));
+}
+
+function renderCommittee() {
+  const c = data.committee;
+  const chip = (id, title, status) => el("div", { class: "chip " + statusClass(status) },
+    el("b", {}, id), el("span", {}, clean(title)));
+  const solid = el("div", { class: "panel" }, el("h4", {}, "What is solid (" + c.solid.length + ")"),
+    ...(c.solid.length ? c.solid.map(s => chip(s.id, s.title, "covered")) : [el("p", { class: "muted" }, "None yet.")]));
+  const open = el("div", { class: "panel" }, el("h4", {}, "What is not solid (" + c.not_solid.length + ")"),
+    ...c.not_solid.map(s => chip(s.id, s.title, s.status)));
+  const act = el("div", { class: "panel wide" }, el("h4", {}, "Act on first"),
+    el("p", { class: "muted small" }, c.ranking_rule),
+    el("ol", { class: "act" }, ...c.act_first.map(a => el("li", {},
+      el("div", {}, el("b", {}, a.id + " " + clean(a.title))), el("div", { style: "margin:4px 0" }, badge(a.status)),
+      el("div", { class: "small muted" }, "Applies from " + a.applies_from + " - " + a.gaps + " gap(s) - " + a.owner),
+      el("p", { style: "margin:6px 0 0" }, clean(a.action))))));
+  const one = data.cost.one_circular, ten = data.cost.ten_circulars, usage = data.cost.last_ai_usage || {};
+  const cost = el("div", { class: "panel" }, el("h4", {}, "What a run costs"),
+    el("table", { class: "mini" },
+      el("tr", {}, el("th", {}, ""), el("th", {}, "1 circular"), el("th", {}, "10 circulars")),
+      el("tr", {}, el("td", {}, "Model calls when content changes"), el("td", {}, String(one.model_calls_when_changed)), el("td", {}, String(ten.model_calls_when_changed))),
+      el("tr", {}, el("td", {}, "Input tokens if AI is on (estimate)"), el("td", {}, one.input_tokens_if_ai_on.toLocaleString()), el("td", {}, ten.input_tokens_if_ai_on.toLocaleString())),
+      el("tr", {}, el("td", {}, "Rule-check run time"), el("td", {}, one.rule_run_seconds.toFixed(3) + " s"), el("td", {}, ten.rule_run_seconds.toFixed(3) + " s"))),
+    el("p", { class: "small muted" }, data.cost.note),
+    usage.input_tokens ? el("p", { class: "small muted" }, "Last AI run used " + usage.input_tokens + " input and " + usage.output_tokens + " output tokens.") : null);
+  document.getElementById("committeeBody").replaceChildren(solid, open, act, cost);
+}
+
+function renderNotDefined() {
+  document.getElementById("notdefCount").textContent = data.not_defined.length + " clause(s)";
+  const cards = data.not_defined.map((n, i) => {
+    const doc = data.documents.find(d => d.id === n.doc);
+    return el("div", { class: "clause-card", style: "animation-delay:" + Math.min(i, 10) * 40 + "ms" },
+      el("div", { class: "where" }, where(n.doc, n.ref) + " - " + clean(n.section_title || "")),
+      el("div", { class: "small muted" }, doc ? clean(doc.title) + " (" + doc.status + (doc.version ? ", v" + doc.version : "") + ")" : ""),
+      el("p", { class: "quote" }, ...textNodes(n.text, [])),
+      el("div", { class: "note" }, "No circular point uses this clause. Decide whether it is out of scope or whether the circular should cover it."));
+  });
+  document.getElementById("notdefined").replaceChildren(...(cards.length ? cards
+    : [el("div", { class: "muted" }, "Every current policy clause is used by a circular point.")]));
+}
+
+function pointList(rows) {
+  return rows.map(r => el("div", { class: "doc-row" }, el("b", {}, r.id), clean(r.title), badge(r.status)));
+}
+
+function docItem(d) {
+  const head = el("summary", {}, el("span", {}, clean(d.title)),
+    el("span", { class: "tag" }, d.status + (d.version ? " v" + d.version : "")),
+    d.used_for_matching ? null : el("span", { class: "tag" }, "not used"));
+  const body = [el("div", { class: "small muted" }, "Owner: " + clean(d.owner || "not stated in file") + ". " + clean(d.status_check)),
+    ...(d.notes || []).map(n => el("div", { class: "small", style: "color:var(--partly)" }, clean(n)))];
+  if (!d.used_for_matching) {
+    body.push(el("div", { class: "small muted" }, "Not used in the comparison, so it satisfies no circular point."),
+              ...clauseBlock(d, false));
+    return el("details", { class: "doc-item" }, head, ...body);
+  }
+  const satisfies = [], relates = [], none = [];
+  data.rows.forEach(r => {
+    const hits = r.matched.filter(m => m.doc === d.id);
+    if (!hits.length) none.push(r);
+    else if (hits.some(m => m.source === "evidence")) satisfies.push(r);
+    else relates.push(r);
+  });
+  const group = (label, rows) => el("div", { class: "doc-group" }, el("h5", {}, label + " (" + rows.length + ")"),
+    ...(rows.length ? pointList(rows) : [el("div", { class: "muted small" }, "None.")]));
+  body.push(group("Satisfying points: this document is their evidence", satisfies),
+            group("Linked, but not evidence", relates),
+            group("Not addressed by this document", none),
+            ...clauseBlock(d, true));
+  return el("details", { class: "doc-item" }, head, ...body);
+}
+
+// Each clause of this document, with the circular points it is compared with.
+function clauseBlock(d, compared) {
+  const items = d.clauses.map(c => {
+    const hits = data.rows.filter(r => r.matched.some(m => m.doc === d.id && m.ref === c.ref))
+      .map(r => r.id + " (" + r.matched.find(m => m.doc === d.id && m.ref === c.ref).source + ")");
+    const verdict = !compared ? "not compared (superseded)"
+      : hits.length ? "compared with circular point " + hits.join(", ") : "not defined in circular";
+    return el("div", { class: "clause-card", style: "padding:12px 14px;box-shadow:none" },
+      el("div", { class: "where" }, where(d.id, c.ref) + " - " + clean(c.section_title || "")),
+      el("p", { class: "quote" }, ...textNodes(c.text, [])),
+      el("div", { class: "small muted" }, verdict));
+  });
+  return [el("div", { class: "doc-group" }, el("h5", {}, "Clauses in this document (" + d.clauses.length + ")"), ...items)];
+}
+
+function renderDocs() {
+  document.getElementById("docCount").textContent = data.documents.length + " policy documents";
+  document.getElementById("docs").replaceChildren(...data.documents.map(docItem));
+}
+
+function render() {
+  document.getElementById("subtitle").textContent = clean(data.circular.title) + " against the current policy library";
+  renderHero();
+  renderTiles();
+  renderCommittee();
+  renderCategories();
+  renderNotDefined();
+  renderDocs();
+}
+
+// ---- search drawer ----
+
+function openDrawer(title) {
+  document.getElementById("drawerTitle").textContent = title;
+  document.getElementById("drawer").classList.add("open");
+  document.getElementById("drawer").setAttribute("aria-hidden", "false");
+  document.getElementById("scrim").classList.add("open");
+}
+function closeDrawer() {
+  document.getElementById("drawer").classList.remove("open");
+  document.getElementById("drawer").setAttribute("aria-hidden", "true");
+  document.getElementById("scrim").classList.remove("open");
+  lastQuery = "";
+  searchTerms = [];
+  document.getElementById("q").value = "";
+}
+
+function renderSearch(res) {
+  const body = document.getElementById("drawerBody");
+  searchTerms = res.terms || [];
+  if (res.error) { body.replaceChildren(el("div", { class: "muted" }, res.error)); return; }
+  const nodes = [el("div", { class: "muted small" }, res.policy_matches.length + " policy clause(s) and " +
+    res.circular_matches.length + " circular point(s). Every word must appear in the same paragraph.")];
+  nodes.push(el("h3", {}, "In the circular"));
+  if (!res.circular_matches.length) nodes.push(el("div", { class: "muted" }, "No circular point contains these words."));
+  res.circular_matches.forEach(c => nodes.push(el("div", { class: "point" },
+    el("div", { class: "point-top" }, el("span", { class: "ref" }, c.ref), badge(c.row.status || "not scored")),
+    el("h3", {}, clean(c.row.title || "")),
+    el("p", { class: "quote" }, ...textNodes(c.text, searchTerms)),
+    el("div", { class: "small muted" }, c.policy_matches.length ? "Current policy text with these words:" : "No current policy text contains these words."),
+    ...c.policy_matches.map(p => el("div", { class: "clause" }, el("b", {}, where(p.doc, p.ref)),
+      el("p", { class: "quote" }, ...textNodes(p.quote, searchTerms)))))));
+  nodes.push(el("h3", {}, "In the policy library"));
+  if (!res.documents.length) nodes.push(el("div", { class: "muted" }, "No current policy clause contains these words."));
+  res.documents.forEach(d => {
+    const hitRefs = new Set(res.policy_matches.filter(p => p.doc === d.id).map(p => p.ref));
+    nodes.push(el("details", { class: "doc-item", open: "" },
+      el("summary", {}, el("span", {}, clean(d.title)), el("span", { class: "tag" }, d.status)),
+      el("div", { class: "small muted" }, "Owner: " + clean(d.owner || "not stated") + ". " + clean(d.status_check)),
+      ...d.paragraphs.map(p => el("div", { class: "para" + (hitRefs.has(p.ref) ? " hit" : "") + (p.not_defined ? " notdef" : "") },
+        el("span", { class: "muted" }, p.ref + "  "), ...textNodes(p.text, searchTerms)))));
+  });
+  body.replaceChildren(...nodes);
+}
+
+async function runSearch(q) {
+  q = q.trim();
+  if (!q) { closeDrawer(); return; }
+  lastQuery = q;
+  openDrawer("Results for “" + clean(q) + "”");
+  try {
+    const r = await fetch("/api/search?q=" + encodeURIComponent(q), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    renderSearch(await r.json());
+  } catch (err) {
+    document.getElementById("drawerBody").replaceChildren(el("div", { class: "muted" }, "Search failed: " + err.message));
+  }
+}
+
+// ---- loading and refresh ----
+
+async function load() {
+  const status = document.getElementById("refreshed");
+  try {
+    const r = await fetch("/api/gap-map", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    data = await r.json();
+    render();
+    if (lastQuery) runSearch(lastQuery);
+    status.textContent = "Refreshed " + new Date().toLocaleTimeString() + " - updates every 5 minutes";
+  } catch (err) {
+    status.textContent = "Could not load the data (" + err.message + "). Retrying in 5 minutes.";
+  }
+}
+
+document.getElementById("searchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  runSearch(document.getElementById("q").value);
+});
+document.getElementById("drawerClose").onclick = closeDrawer;
+document.getElementById("scrim").onclick = closeDrawer;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+document.getElementById("refreshNow").onclick = load;
+const startQuery = new URLSearchParams(location.search).get("q");   // e.g. /?q=exit%20plan opens a search
+if (startQuery) { document.getElementById("q").value = startQuery; runSearch(startQuery); }
+load();
+setInterval(load, REFRESH_MS);
+</script>
+</body>
+</html>
